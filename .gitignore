@@ -1,0 +1,13 @@
+/target/
+/config/local.toml
+/measurements/
+/Discord Net.exe
+*.zip
+*.sha256
+*.pdb
+*.local.md
+*[Ss]pecification*.md
+*[Ss]artname*.md
+*Şartname*.md
+*şartname*.md
+/private/

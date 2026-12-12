@@ -1,0 +1,10 @@
+* text=auto
+*.ps1 text eol=crlf
+*.dll binary
+*.sys binary
+/measurements export-ignore
+/private export-ignore
+*.local.md export-ignore
+*[Ss]pecification*.md export-ignore
+*[Ss]artname*.md export-ignore
+*.zip export-ignore
