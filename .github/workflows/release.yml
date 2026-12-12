@@ -30,7 +30,14 @@ jobs:
         run: |
           $tag = $env:GITHUB_REF_NAME
           $zip = "target/discord-net-$($tag.Substring(1))-win64.zip"
-          $notes = 'Download the -win64.zip file under Assets. Extract the entire archive, open Discord Net.exe, and select Connect. Windows will ask for administrator approval.'
+          $project = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/blob/main"
+          $notes = @"
+          Download the -win64.zip file under Assets and extract the entire archive. Open Discord Net.exe and select Connect. Windows will ask for administrator approval.
+
+          Connecting loads WinDivert and temporarily routes Windows DNS queries for Discord domains to Cloudflare. Disconnect restores DNS. Exit and delete the folder to uninstall.
+
+          [Code signing policy]($project/CODE_SIGNING.md) · [Privacy policy]($project/PRIVACY.md)
+          "@
           $options = @('--draft', '--verify-tag', '--title', "Discord Net $tag", '--notes', $notes)
           if ($tag.Contains('-')) { $options += '--prerelease' }
           gh release create $tag $zip "$zip.sha256" @options

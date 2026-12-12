@@ -11,13 +11,35 @@ try {
 
     # Keep the running desktop executable untouched while building the archive.
     & "$PSScriptRoot\build-desktop.ps1" -OutputFile 'target\Discord Net.exe'
-    $desktopVersion = (Get-Item -LiteralPath 'target\Discord Net.exe').VersionInfo.ProductVersion
+    foreach ($path in 'target\Discord Net.exe', 'target\release\discord-net.exe') {
+        $info = (Get-Item -LiteralPath $path).VersionInfo
+        if ($info.ProductName -cne 'Discord Net' -or $info.ProductVersion -cne $version) {
+            throw "Incorrect product name or version in $path"
+        }
+    }
     $cliVersion = & '.\target\release\discord-net.exe' --version
-    if ($LASTEXITCODE -or $desktopVersion -cne $version -or $cliVersion -cne "discord-net $version") {
+    if ($LASTEXITCODE -or $cliVersion -cne "discord-net $version") {
         throw 'Desktop, CLI, and workspace versions must match.'
     }
 
+    $metadata = cargo metadata --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc | ConvertFrom-Json
+    if ($LASTEXITCODE) { throw 'Cannot read dependency licenses.' }
+    $notices = foreach ($pkg in $metadata.packages | Where-Object source | Sort-Object name, version) {
+        "$($pkg.name) $($pkg.version) ($($pkg.license))"
+        $texts = Get-ChildItem -LiteralPath (Split-Path $pkg.manifest_path) -File |
+            Where-Object { $_.Name.ToUpperInvariant() -cmatch '^(LICENSE|LICENCE|COPYING|NOTICE|COPYRIGHT)' } |
+            Sort-Object Name
+        if (!$texts) { throw "Missing license text for $($pkg.name)" }
+        foreach ($text in $texts) {
+            $text.Name
+            Get-Content -LiteralPath $text.FullName -Raw -Encoding UTF8
+        }
+    }
+    $notices | Set-Content target\THIRD-PARTY-NOTICES.txt -Encoding UTF8
     $files = [ordered]@{
+        'LICENSE' = 'LICENSE'
+        'THIRD-PARTY-NOTICES.txt' = 'target\THIRD-PARTY-NOTICES.txt'
+        'PRIVACY.md' = 'PRIVACY.md'
         'Discord Net.exe' = 'target\Discord Net.exe'
         'START-HERE.txt' = 'START-HERE.txt'
         'target/release/discord-net.exe' = 'target\release\discord-net.exe'

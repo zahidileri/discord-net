@@ -15,6 +15,10 @@ Minimize the app to keep it running. Double-click the tray icon to reopen it. **
 
 ## Before you connect
 
-This is an experimental release. It uses the included WinDivert driver and temporarily changes Windows DNS rules for Discord domains. These rules also apply to other apps using the Windows resolver. Disconnecting removes them.
+This experimental app loads the WinDivert driver and temporarily changes Windows DNS rules. Queries for Discord domains from all apps using the Windows resolver go to Cloudflare over HTTPS. Discord Net also splits selected Discord TLS handshakes to work around network filtering. **Disconnect** removes the temporary DNS rules. To uninstall, exit the app and delete the extracted folder.
+
+The current Windows executables are unsigned. Read the [Code signing policy](CODE_SIGNING.md), [Privacy policy](PRIVACY.md) and [Security policy](SECURITY.md).
+
+Discord Net is available under the [MIT License](LICENSE). [WinDivert](https://reqrypt.org/windivert.html) retains its [own license](vendor/WinDivert/LICENSE-windivert.txt).
 
 [Build and troubleshooting guide](docs/development.md) · [Test results](docs/test-matrix.md)

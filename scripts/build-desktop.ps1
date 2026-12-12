@@ -3,7 +3,42 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Push-Location $root
 try {
-    cargo build --locked --release
+    # Attach Windows version information to the shipping Rust executable.
+    $metadata = cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
+    if ($LASTEXITCODE) { throw 'Cannot read workspace metadata.' }
+    $version = ($metadata.packages | Where-Object name -eq 'discord-net').version
+    if ($version -notmatch '^(\d+)\.(\d+)\.(\d+)(?:-[a-zA-Z0-9.-]+)?$') { throw 'Invalid product version.' }
+    $numeric = "$($Matches[1]),$($Matches[2]),$($Matches[3]),0"
+    $rc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\rc.exe" |
+        Sort-Object FullName -Descending | Select-Object -First 1
+    if (!$rc) { throw 'Install the Windows SDK with the C++ build tools.' }
+    $null = New-Item -ItemType Directory -Force -Path target
+    @"
+1 VERSIONINFO
+FILEVERSION $numeric
+PRODUCTVERSION $numeric
+FILETYPE 1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "ProductName", "Discord Net\0"
+            VALUE "ProductVersion", "$version\0"
+            VALUE "FileDescription", "Discord Net CLI\0"
+            VALUE "FileVersion", "$version\0"
+            VALUE "OriginalFilename", "discord-net.exe\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
+"@ | Set-Content target\cli-version.rc -Encoding ascii
+    & $rc.FullName /nologo /fo target\cli-version.res target\cli-version.rc
+    if ($LASTEXITCODE) { throw 'Could not compile CLI version information.' }
+    cargo rustc --locked --release -p discord-net --bin discord-net -- "-C" "link-arg=$root\target\cli-version.res"
     if ($LASTEXITCODE) { throw 'Rust build failed' }
     Add-Type -AssemblyName System.Drawing
     $bitmap = [Drawing.Bitmap]::new(64,64)

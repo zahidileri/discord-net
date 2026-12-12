@@ -1,5 +1,9 @@
 Discord Net | Windows 11 x64
 
+Connect loads WinDivert and temporarily sends Windows DNS queries for
+Discord domains to Cloudflare, including queries from other apps.
+Read PRIVACY.md before connecting. Exit and delete the folder to uninstall.
+
 1. Extract the entire ZIP to a writable folder.
 2. Open Discord Net.exe and select Connect.
 3. Approve the Windows administrator prompt.
