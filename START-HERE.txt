@@ -1,0 +1,16 @@
+Discord Net | Windows 11 x64
+
+1. Extract the entire ZIP to a writable folder.
+2. Open Discord Net.exe and select Connect.
+3. Approve the Windows administrator prompt.
+4. When the status reads Connected, open Discord normally.
+
+Minimize to keep Discord Net running in the system tray.
+Double-click the tray icon to bring the window back.
+Disconnect stops the session. Exit or X closes the app.
+
+Close other WinDivert clients before connecting.
+If a forced shutdown leaves a DNS rule behind, open an administrator
+PowerShell window in the extracted folder and run the following command.
+
+.\scripts\discord-net.ps1 -Restore
