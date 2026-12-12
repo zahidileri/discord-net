@@ -399,9 +399,16 @@ mod tests {
 
     #[test]
     fn retries_truncated_udp_over_tcp_and_reads_aaaa() {
-        let tcp = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = tcp.local_addr().unwrap();
-        let udp = UdpSocket::bind(address).unwrap();
+        // Windows reserves different ephemeral ranges for TCP and UDP.
+        let (tcp, udp, address) = (0..64)
+            .find_map(|_| {
+                let udp = UdpSocket::bind("127.0.0.1:0").unwrap();
+                let address = udp.local_addr().unwrap();
+                TcpListener::bind(address)
+                    .ok()
+                    .map(|tcp| (tcp, udp, address))
+            })
+            .expect("no loopback port available for both UDP and TCP");
         udp.set_read_timeout(Some(TIMEOUT)).unwrap();
         let worker = thread::spawn(move || {
             let (request, client) = udp_request(&udp);
