@@ -1,0 +1,13 @@
+[package]
+name = "discord-net-diagnostics"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+hickory-proto = { version = "0.26.3", default-features = false, features = ["std"] }
+rand = { version = "0.10.3", default-features = false, features = ["sys_rng"] }
+serde.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_NetworkManagement_Dns", "Win32_Security", "Win32_System_SystemInformation", "Win32_System_Threading"] }

@@ -1,0 +1,17 @@
+[package]
+name = "discord-net"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+clap = { version = "4.6.7", features = ["derive"] }
+discord-net-core = { path = "../core" }
+discord-net-diagnostics = { path = "../diagnostics" }
+discord-net-dns-engine = { path = "../dns-engine" }
+discord-net-flow-tracker = { path = "../flow-tracker" }
+discord-net-tls-engine = { path = "../tls-engine" }
+discord-net-windivert = { path = "../windivert" }
+serde.workspace = true
+serde_json = "1.0.154"
+windows-sys = { workspace = true, features = ["Win32_System_Console"] }

@@ -1,0 +1,12 @@
+name = "default"
+
+# Each entry matches its domain and subdomains at DNS label boundaries.
+# Enter the domain name without wildcard characters.
+domains = ["discord.com", "discord.gg", "discordapp.com", "discordapp.net", "discord.media", "discordcdn.com"]
+
+# Resolver IP address and port for comparison queries.
+# IPv6 example: "[2606:4700:4700::1111]:53".
+upstream = "1.1.1.1:53"
+
+# Diagnostic timeout in milliseconds. Range 100–30000.
+timeout_ms = 3000

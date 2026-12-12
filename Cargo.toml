@@ -1,0 +1,13 @@
+[workspace]
+members = ["crates/cli", "crates/core", "crates/diagnostics", "crates/dns-engine", "crates/flow-tracker", "crates/tls-engine", "crates/windivert"]
+default-members = ["crates/cli"]
+resolver = "3"
+
+[workspace.package]
+version = "0.2.0-alpha.5"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+windows-sys = "0.59"

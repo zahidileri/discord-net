@@ -1,0 +1,12 @@
+[package]
+name = "discord-net-flow-tracker"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+discord-net-windivert = { path = "../windivert" }
+serde.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock", "Win32_System_Performance", "Win32_System_SystemInformation", "Win32_System_Threading"] }
