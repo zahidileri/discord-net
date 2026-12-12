@@ -10,7 +10,6 @@ Double-click the tray icon to bring the window back.
 Disconnect stops the session. Exit or X closes the app.
 
 Close other WinDivert clients before connecting.
-If a forced shutdown leaves a DNS rule behind, open an administrator
-PowerShell window in the extracted folder and run the following command.
-
-.\scripts\discord-net.ps1 -Restore
+Reconnect to clear any leftover Discord Net DNS rules after a forced shutdown.
+For manual recovery, open an administrator Command Prompt in this folder
+and run "Discord Net.exe" /restore

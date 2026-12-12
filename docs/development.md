@@ -6,7 +6,7 @@ Run `./scripts/package.ps1` with PowerShell from the project root on Windows x64
 
 To prepare a GitHub release, update the versions in `Cargo.toml`, `Cargo.lock`, `desktop/Tray.cs`, and `desktop/app.manifest`. Commit the reviewed code, then push a tag matching the workspace version with a leading `v`, such as `v0.2.0-alpha.5`. The release workflow runs tests and creates a **draft** with the ZIP and checksum. Tags with a hyphen are marked as prereleases. Review the draft and test the downloaded files on a clean Windows machine before publishing.
 
-The launcher uses Windows PowerShell. Local execution policies can block downloaded scripts. Keep system protections enabled and check script signing requirements before distributing to managed devices.
+The portable app uses the Windows DNS WMI provider directly. PowerShell is used for development and packaging only. The session supervisor and recovery process run from the desktop executable.
 
 ## How it works
 
@@ -63,17 +63,17 @@ Each `domains` entry matches the exact domain and its subdomains at a dot bounda
 
 ### Elevated sessions and recovery
 
-Use an administrator PowerShell window for the following commands. The first observes connection metadata for 30 seconds. The second starts a five-minute session. Omit `-Seconds` to run until you press Ctrl+C.
+Use an administrator terminal for the observation command. Start the desktop app as a regular user and approve the Windows prompt when connecting.
 
 ```powershell
 .\target\release\discord-net.exe observe --windivert-dir .\vendor\WinDivert --seconds 30
-.\scripts\discord-net.ps1 -Seconds 300
+& '.\Discord Net.exe' /connect
 ```
 
-The launcher uses the CLI to verify the SHA-256 hashes of the WinDivert files in `vendor\WinDivert`. Wait for `Discord Net is ready` before opening Discord as a normal user. On exit, the launcher removes its DNS rule and drains the packet queue. A separate watchdog handles unexpected launcher termination. If an abrupt reboot leaves a rule behind, run the following from an administrator PowerShell window.
+Wait for **Connected** before opening Discord. Disconnect restores DNS and stops the workers. A separate watchdog handles unexpected supervisor termination. The next connection removes stale rules bearing the app's marker. To recover manually, run the following from an administrator PowerShell window.
 
 ```powershell
-.\scripts\discord-net.ps1 -Restore
+Start-Process '.\Discord Net.exe' -ArgumentList /restore -Wait
 ```
 
 ## Verification

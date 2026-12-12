@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Diagnostics;
 using System.Drawing;
@@ -10,8 +10,8 @@ using System.Runtime.InteropServices;
 
 [assembly: AssemblyProduct("Discord Net")]
 [assembly: AssemblyTitle("Discord Net")]
-[assembly: AssemblyVersion("0.2.0.5")]
-[assembly: AssemblyInformationalVersion("0.2.0-alpha.5")]
+[assembly: AssemblyVersion("0.2.0.6")]
+[assembly: AssemblyInformationalVersion("0.2.0-alpha.6")]
 
 sealed class PowerButton : Button {
     public bool Active;
@@ -78,6 +78,7 @@ sealed class Desktop : Form {
 
     [STAThread]
     static int Main(string[] args) {
+        if (args.Length > 0 && (args[0] == "/session" || args[0] == "/watch" || args[0] == "/restore")) return Session.Run(args);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         try {
@@ -168,14 +169,11 @@ sealed class Desktop : Form {
         launching=true;
         RefreshState();
         try {
-            string script=Path.Combine(root,@"scripts\discord-net.ps1");
-            if(!File.Exists(script)) throw new FileNotFoundException("Launcher missing. Extract the entire archive and try again.");
-            folder=Path.Combine(root,"measurements","tray-"+Guid.NewGuid().ToString("N"));
+            string id=Guid.NewGuid().ToString("N");
+            folder=Path.Combine(root,"measurements","tray-"+id);
             Directory.CreateDirectory(folder);
-            string shell=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe");
             using(var self=Process.GetCurrentProcess()) {
-                var info=new ProcessStartInfo(shell,"-NoProfile -NonInteractive -File \""+script+"\" -OutputDirectory \""+folder+
-                    "\" -TrayId "+self.Id+" -TrayStart "+self.StartTime.ToFileTimeUtc()) {
+                var info=new ProcessStartInfo(Application.ExecutablePath,"/session "+id+" "+self.Id+" "+self.StartTime.ToFileTimeUtc()) {
                     WorkingDirectory=root, UseShellExecute=true, Verb="runas", WindowStyle=ProcessWindowStyle.Hidden
                 };
                 worker=Process.Start(info);
@@ -207,7 +205,8 @@ sealed class Desktop : Form {
                 Reveal();
                 string reason="Could not connect or lost the connection.";
                 string log=Path.Combine(folder,"error.txt");
-                if(File.Exists(log)) reason=File.ReadAllText(log);
+                try { if(File.Exists(log)) reason=File.ReadAllText(log); }
+                catch(IOException) {} catch(UnauthorizedAccessException) {}
                 MessageBox.Show(this,reason+"\n\nLog folder\n"+folder,AppName,MessageBoxButtons.OK,MessageBoxIcon.Warning);
             }
             if(closing) Close();

@@ -164,7 +164,7 @@ checksum = "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
 
 [[package]]
 name = "discord-net"
-version = "0.2.0-alpha.5"
+version = "0.2.0-alpha.6"
 dependencies = [
  "clap",
  "discord-net-core",
@@ -180,7 +180,7 @@ dependencies = [
 
 [[package]]
 name = "discord-net-core"
-version = "0.2.0-alpha.5"
+version = "0.2.0-alpha.6"
 dependencies = [
  "idna",
  "serde",
@@ -189,7 +189,7 @@ dependencies = [
 
 [[package]]
 name = "discord-net-diagnostics"
-version = "0.2.0-alpha.5"
+version = "0.2.0-alpha.6"
 dependencies = [
  "hickory-proto",
  "rand",
@@ -199,7 +199,7 @@ dependencies = [
 
 [[package]]
 name = "discord-net-dns-engine"
-version = "0.2.0-alpha.5"
+version = "0.2.0-alpha.6"
 dependencies = [
  "discord-net-core",
  "hickory-proto",
@@ -209,7 +209,7 @@ dependencies = [
 
 [[package]]
 name = "discord-net-flow-tracker"
-version = "0.2.0-alpha.5"
+version = "0.2.0-alpha.6"
 dependencies = [
  "discord-net-windivert",
  "serde",
@@ -218,11 +218,11 @@ dependencies = [
 
 [[package]]
 name = "discord-net-tls-engine"
-version = "0.2.0-alpha.5"
+version = "0.2.0-alpha.6"
 
 [[package]]
 name = "discord-net-windivert"
-version = "0.2.0-alpha.5"
+version = "0.2.0-alpha.6"
 dependencies = [
  "serde",
  "windows-sys 0.59.0",

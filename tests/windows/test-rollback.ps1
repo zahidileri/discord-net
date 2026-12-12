@@ -1,21 +1,25 @@
 #Requires -Version 5.1
 #Requires -RunAsAdministrator
 [CmdletBinding()]
-param([string]$OutputDirectory)
+param([string]$Root = (Join-Path $PSScriptRoot '..\..'))
 
 $ErrorActionPreference = 'Stop'
-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
-$launcher = Join-Path $root 'scripts\discord-net.ps1'
-if (-not $OutputDirectory) {
-    $OutputDirectory = Join-Path $root ('measurements\rollback-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff'))
-}
-$null = New-Item -ItemType Directory -Path $OutputDirectory -Force
+$root = (Resolve-Path -LiteralPath $root).Path
+$launcher = Join-Path $root 'Discord Net.exe'
+if (Get-Process 'Discord Net' -ErrorAction SilentlyContinue) { throw 'Close Discord Net before testing.' }
+$ui = Start-Process -FilePath $launcher -ArgumentList '/connect' -PassThru -WindowStyle Hidden
+$timer = [Diagnostics.Stopwatch]::StartNew()
+do {
+    Start-Sleep -Milliseconds 300
+    $session = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($ui.Id)" |
+        Where-Object { $_.ExecutablePath -eq $launcher -and $_.CommandLine -match '/session [a-f0-9]{32} ' } |
+        Select-Object -First 1
+} until ($session -or $ui.HasExited -or $timer.Elapsed.TotalSeconds -gt 15)
+if (!$session) { throw 'Session process missing.' }
+$parent = Get-Process -Id $session.ProcessId
+$id = [regex]::Match($session.CommandLine, '/session ([a-f0-9]{32}) ').Groups[1].Value
+$OutputDirectory = Join-Path $root "measurements\tray-$id"
 $readyPath = Join-Path $OutputDirectory 'ready.json'
-if (Test-Path -LiteralPath $readyPath) { throw 'Use a fresh result directory.' }
-$ps = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
-$parent = Start-Process -FilePath $ps -ArgumentList @('-NoProfile', '-NonInteractive', '-File',
-    "`"$launcher`"", '-OutputDirectory', "`"$OutputDirectory`"") `
-    -WindowStyle Hidden -PassThru -RedirectStandardError (Join-Path $OutputDirectory 'harness-error.txt')
 $null = $parent.Handle
 $result = [ordered]@{ timestamp = Get-Date -Format o; had_rule = $false; recovered = $false; workers_stopped = $false }
 try {
@@ -29,17 +33,14 @@ try {
     if (-not $result.had_rule) { throw 'Pilot NRPT rule was absent.' }
 
     # Kill only the parent process this test started. Its independent watchdog should clean up.
+    $workers = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($parent.Id)" | Where-Object Name -eq "discord-net.exe" | ForEach-Object { Get-Process -Id $_.ProcessId })
+    if ($workers.Count -ne 2) { throw "Expected two workers." }
     $parent.Kill()
     $parent.WaitForExit()
     $timer.Restart()
     do {
         $result.recovered = @(Get-DnsClientNrptRule | Where-Object DisplayName -ceq $ready.marker).Count -eq 0
-        $finished = @(foreach ($worker in @('dns', 'tls')) {
-            $path = Join-Path $OutputDirectory "$worker.jsonl"
-            $last = Get-Content -LiteralPath $path -Tail 1 -ErrorAction SilentlyContinue
-            if ($last -and ($last | ConvertFrom-Json).event -eq 'stats') { $worker }
-        })
-        $result.workers_stopped = $finished.Count -eq 2
+        $result.workers_stopped = @($workers | Where-Object { -not $_.HasExited }).Count -eq 0
         if ($result.recovered -and $result.workers_stopped) { break }
         Start-Sleep -Milliseconds 250
     } while ($timer.Elapsed.TotalSeconds -lt 18)
@@ -47,7 +48,8 @@ try {
     if (-not ($result.recovered -and $result.workers_stopped)) { throw 'Watchdog recovery was incomplete.' }
 } finally {
     if (-not $parent.HasExited) { $parent.Kill(); $parent.WaitForExit() }
-    if ($result.had_rule -and -not $result.recovered) { & $launcher -Restore }
+    if ($result.had_rule -and -not $result.recovered) { Start-Process -FilePath $launcher -ArgumentList /restore -Wait -WindowStyle Hidden }
+    if (-not $ui.HasExited) { $ui.Kill(); $ui.WaitForExit() }
     $result | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputDirectory 'session.json') -Encoding UTF8
 }
 $result | ConvertTo-Json

@@ -20,7 +20,6 @@ try {
     $files = [ordered]@{
         'Discord Net.exe' = 'target\Discord Net.exe'
         'START-HERE.txt' = 'START-HERE.txt'
-        'scripts/discord-net.ps1' = 'scripts\discord-net.ps1'
         'target/release/discord-net.exe' = 'target\release\discord-net.exe'
         'vendor/WinDivert/WinDivert.dll' = 'vendor\WinDivert\WinDivert.dll'
         'vendor/WinDivert/WinDivert64.sys' = 'vendor\WinDivert\WinDivert64.sys'
@@ -52,6 +51,7 @@ try {
     $zip = [IO.Compression.ZipFile]::OpenRead($tmp)
     try {
         if ($zip.Entries.Count -ne $files.Count) { throw 'Unexpected archive contents.' }
+        if ($zip.Entries.FullName -match '\.(ps1|psm1|psd1)$') { throw 'The portable runtime must not include PowerShell scripts.' }
         foreach ($name in $files.Keys) {
             $stream = $zip.GetEntry($name).Open()
             try {
