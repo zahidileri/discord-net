@@ -141,7 +141,7 @@ impl TlsReport {
         if exit_code != Some(0) || !tls_connected {
             let stage = if tls_connected {
                 FailureStage::Http
-            } else if tcp_connected {
+            } else if tcp_connected || exit_code == Some(35) {
                 FailureStage::Tls
             } else if exit_code == Some(6)
                 || (exit_code == Some(28) && self.ip_override.is_none() && !dns_resolved)
@@ -327,24 +327,54 @@ mod tests {
         assert!(matches!(report.failure.unwrap().stage, FailureStage::Http));
     }
 
+    #[test]
+    fn classifies_tls_failure_after_tcp_connect_without_remote_ip() {
+        let ip = IpAddr::V4(std::net::Ipv4Addr::LOCALHOST);
+        let mut report = TlsReport::new("discord.com", 443, Some(ip));
+        report.apply_output(
+            "\t0.001000\t0.003000\t0.000000\t1.000000\t000\n",
+            Some(28),
+            "Connection timed out",
+        );
+        assert_eq!(report.tcp_ms, Some(2.0));
+        assert!(!report.tls_succeeded(), "{report:?}");
+        assert_eq!(report.remote_ip, Some(ip));
+        assert!(report.dns_ms.is_none(), "{report:?}");
+        assert!(matches!(report.failure.unwrap().stage, FailureStage::Tls));
+    }
+
     #[cfg(windows)]
     #[test]
-    fn tcp_connect_succeeds_but_tls_fails_against_plain_listener() {
+    fn probe_reaches_plain_listener_but_cannot_complete_tls() {
         use std::net::{Ipv4Addr, TcpListener};
 
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let endpoint = listener.local_addr().unwrap();
-        // The TCP handshake completes while the listener leaves the TLS client unanswered.
-        let report = probe(
-            "discord.com",
-            endpoint.port(),
-            Some(endpoint.ip()),
-            Duration::from_secs(1),
-        );
-        assert!(report.tcp_ms.is_some(), "{report:?}");
+        let client = std::thread::spawn(move || {
+            probe(
+                "discord.com",
+                endpoint.port(),
+                Some(endpoint.ip()),
+                Duration::from_secs(5),
+            )
+        });
+        listener.set_nonblocking(true).unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(6);
+        let socket = loop {
+            match listener.accept() {
+                Ok((socket, _)) => break socket,
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                    assert!(std::time::Instant::now() < deadline);
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                Err(e) => panic!("{e}"),
+            }
+        };
+        drop(socket);
+        let report = client.join().unwrap();
         assert!(!report.tls_succeeded(), "{report:?}");
-        assert_eq!(report.remote_ip, Some(endpoint.ip()), "{report:?}");
-        assert!(report.dns_ms.is_none(), "{report:?}");
-        assert!(matches!(report.failure.unwrap().stage, FailureStage::Tls));
+        let failure = report.failure.unwrap();
+        assert_eq!(failure.curl_exit_code, Some(35));
+        assert!(matches!(failure.stage, FailureStage::Tls));
     }
 }
