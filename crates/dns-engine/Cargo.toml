@@ -3,6 +3,7 @@ name = "discord-net-dns-engine"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 [dependencies]
 discord-net-core = { path = "../core" }
