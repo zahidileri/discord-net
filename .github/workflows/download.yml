@@ -1,0 +1,39 @@
+name: Update README download
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: readme-download
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Link to the most recently published Windows ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Include published pre-releases and ignore drafts.
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '
+            map(select(.draft == false) | . as $release |
+              select(any(.assets[]; .state == "uploaded" and
+                .name == ("discord-net-" + ($release.tag_name | ltrimstr("v")) + "-win64.zip"))))
+            | max_by(.published_at) | .tag_name')
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || exit 1
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download"
+          url="$base/$tag/discord-net-${tag#v}-win64.zip"
+          sed -i -E "s|$base/[^)]+-win64\.zip|$url|" README.md
+          grep -Fq "]($url)" README.md
+          git diff --quiet -- README.md && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "docs(readme): link to $tag for Windows" -- README.md
+          git push
