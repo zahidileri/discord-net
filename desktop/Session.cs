@@ -161,7 +161,8 @@ sealed class Session {
             }
             tls = Worker("tls", "tls-pilot --auto-ttl --windivert-dir \"" + Path.Combine(Root, @"vendor\WinDivert") +
                 "\" --target-host discord.com --target-host updates.discord.com --target-host gateway.discord.gg" +
-                " --target-host cdn.discordapp.com --target-host media.discordapp.net");
+                " --target-host cdn.discordapp.com --target-host media.discordapp.net" +
+                " --optional-host stable.dl2.discordapp.net");
             dns = Worker("dns", "dns-listen --listen [::1]:53");
             if (tray.HasExited || File.Exists(Path.Combine(folder, "quit"))) return;
             if (watch.HasExited) throw new InvalidOperationException("DNS recovery process exited.");

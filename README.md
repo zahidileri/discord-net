@@ -9,9 +9,11 @@ Discord Net is a small Windows 11 x64 app that manages DNS and TLS connections f
 1. Click **Download** above for the latest portable ZIP, including pre-releases. See [Releases](https://github.com/zahidileri/discord-net/releases) for checksums and older versions.
 2. Extract the entire ZIP to a writable folder. No installation is required.
 3. Open **Discord Net.exe**, select **Connect**, and approve the Windows administrator prompt.
-4. When you see **Connected**, open Discord.
+4. When you see **Services ready** (**Connected** in alpha.6), open Discord. This confirms local setup only.
 
 Minimize the app to keep it running. Double-click the tray icon to reopen it. **Disconnect** stops the session. **Exit** also closes the app.
+
+If Discord shows **Update Failed**, fully exit Discord, connect Discord Net first, then reopen Discord. If it fails again, select **Disconnect** and use **Open session logs** from the tray menu (alpha.7 or later). In alpha.6, open the newest `measurements/tray-*` folder. Review `dns.jsonl` and `tls.jsonl` before sharing them.
 
 ## Before you connect
 

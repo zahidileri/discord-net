@@ -10,8 +10,8 @@ using System.Runtime.InteropServices;
 
 [assembly: AssemblyProduct("Discord Net")]
 [assembly: AssemblyTitle("Discord Net")]
-[assembly: AssemblyVersion("0.2.0.6")]
-[assembly: AssemblyInformationalVersion("0.2.0-alpha.6")]
+[assembly: AssemblyVersion("0.2.0.7")]
+[assembly: AssemblyInformationalVersion("0.2.0-alpha.7")]
 
 sealed class PowerButton : Button {
     public bool Active;
@@ -136,6 +136,14 @@ sealed class Desktop : Form {
         menu.Items.Add("Open Discord Net",null,delegate { Reveal(); });
         toggle.Click+=delegate { Toggle(); };
         menu.Items.Add(toggle);
+        menu.Items.Add("Open session logs",null,delegate {
+            if (folder == null || !Directory.Exists(folder)) {
+                MessageBox.Show(this,"Start a session first.",AppName);
+                return;
+            }
+            try { Process.Start(new ProcessStartInfo(folder) { UseShellExecute=true }); }
+            catch (System.ComponentModel.Win32Exception ex) { MessageBox.Show(this,ex.Message,AppName); }
+        });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit",null,delegate { Close(); });
         tray.ContextMenuStrip=menu;
@@ -152,7 +160,7 @@ sealed class Desktop : Form {
         action.Active=ready;
         action.Enabled=toggle.Enabled=!stopping && !launching;
         action.Text=toggle.Text=stopping ? "Disconnecting" : launching ? "Starting" : worker!=null ? "Disconnect" : "Connect";
-        status.Text=stopping ? "Disconnecting…" : ready ? "Connected" : worker!=null || launching ? "Connecting…" : "Disconnected";
+        status.Text=stopping ? "Disconnecting…" : ready ? "Services ready" : worker!=null || launching ? "Connecting…" : "Disconnected";
         status.ForeColor=ready && !stopping ? Color.FromArgb(79,227,187) : Color.FromArgb(182,190,218);
         tray.Text=AppName+" • "+status.Text;
         detail.Text=stopping ? "Restoring network settings…" : ready ? Duration() :
@@ -161,7 +169,7 @@ sealed class Desktop : Form {
     }
     string Duration() {
         var t=elapsed.Elapsed;
-        return String.Format("{0:00}:{1:00}:{2:00}\nMinimize to keep running in the background.",(long)t.TotalHours,t.Minutes,t.Seconds);
+        return String.Format("{0:00}:{1:00}:{2:00}\nOpen Discord to check for updates.",(long)t.TotalHours,t.Minutes,t.Seconds);
     }
     void Toggle() {
         if(stopping || launching) return;

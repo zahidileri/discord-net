@@ -58,6 +58,9 @@ pub struct TlsArgs {
     /// Resolve an endpoint covered by the profile using verified DoH at session start. Can be repeated.
     #[arg(long)]
     target_host: Vec<String>,
+    /// Also cover a download mirror if available, without blocking startup on its DNS failure.
+    #[arg(long, requires = "target_host")]
+    optional_host: Vec<String>,
     /// Experimentally split in the middle of the visible server name.
     #[arg(long)]
     split_sni: bool,
@@ -124,6 +127,19 @@ pub fn tls_pilot(profile: &Profile, args: TlsArgs) -> CliResult {
     for host in args.target_host {
         targets.extend(discord_net_dns_engine::resolve_ips(profile, &host)?);
     }
+    let mut skipped = Vec::new();
+    for host in args.optional_host {
+        if !profile.matches(&host) {
+            return Err("Optional host outside the domain profile".into());
+        }
+        if let Ok(extra) = discord_net_dns_engine::resolve_ips(profile, &host)
+            && targets.iter().chain(&extra).collect::<BTreeSet<_>>().len() <= 64
+        {
+            targets.extend(extra);
+        } else {
+            skipped.push(host);
+        }
+    }
     let (flow_filter, mut network_filter) = capture_filters(&targets)?;
     if args.auto_ttl {
         let sources = targets
@@ -179,7 +195,7 @@ pub fn tls_pilot(profile: &Profile, args: TlsArgs) -> CliResult {
                 args.forward_order,
             )
         });
-        let ready = write_event(&json!({"event": "ready", "layer": "network"}));
+        let ready = write_event(&json!({"event": "ready", "layer": "network", "skipped": skipped}));
         if ready.is_ok() {
             while !should_stop(deadline, args.stop_file.as_deref())
                 && !flow_worker.is_finished()

@@ -70,7 +70,7 @@ Use an administrator terminal for the observation command. Start the desktop app
 & '.\Discord Net.exe' /connect
 ```
 
-Wait for **Connected** before opening Discord. Disconnect restores DNS and stops the workers. A separate watchdog handles unexpected supervisor termination. The next connection removes stale rules bearing the app's marker. To recover manually, run the following from an administrator PowerShell window.
+Wait for **Services ready** before opening Discord. Disconnect restores DNS and stops the workers. A separate watchdog handles unexpected supervisor termination. The next connection removes stale rules bearing the app's marker. To recover manually, run the following from an administrator PowerShell window.
 
 ```powershell
 Start-Process '.\Discord Net.exe' -ArgumentList /restore -Wait

@@ -127,6 +127,8 @@ impl ProcessPolicy {
         let known_basename = image.is_some_and(|name| {
             name.eq_ignore_ascii_case("Discord.exe")
                 || name.eq_ignore_ascii_case("Update.exe")
+                || name.eq_ignore_ascii_case("updater_bootstrap.exe")
+                || name.eq_ignore_ascii_case("updater_launcher.exe")
                 || self.test_executable.is_some() && name.eq_ignore_ascii_case("curl.exe")
         });
         if !known_basename {
@@ -149,24 +151,39 @@ impl ProcessPolicy {
         else {
             return ProcessKind::Other;
         };
-        if relative == Path::new("Update.exe") {
-            return ProcessKind::Updater;
+        // Stable Discord ships a root launcher and app-* or phoenix-* builds.
+        // Only accept the exact executable at the expected directory depth.
+        let Some(parent) = relative.parent() else {
+            return ProcessKind::Other;
+        };
+        let root = parent.as_os_str().is_empty();
+        if !root {
+            let Some(directory) = parent.to_str() else {
+                return ProcessKind::Other;
+            };
+            let Some(version) = directory
+                .strip_prefix("app-")
+                .or_else(|| directory.strip_prefix("phoenix-"))
+            else {
+                return ProcessKind::Other;
+            };
+            if !version
+                .split('.')
+                .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
+            {
+                return ProcessKind::Other;
+            }
         }
-        let mut parts = relative.iter();
-        let is_versioned = parts
-            .next()
-            .and_then(|part| part.to_str())
-            .and_then(|directory| directory.strip_prefix("app-"))
-            .is_some_and(|version| {
-                version.split('.').all(|component| {
-                    !component.is_empty() && component.bytes().all(|byte| byte.is_ascii_digit())
-                })
-            });
-        if is_versioned
-            && parts.next().is_some_and(|part| part == "Discord.exe")
-            && parts.next().is_none()
-        {
+        let Some(name) = relative.file_name() else {
+            return ProcessKind::Other;
+        };
+        if name.eq_ignore_ascii_case("Discord.exe") {
             ProcessKind::Discord
+        } else if name.eq_ignore_ascii_case("updater_bootstrap.exe")
+            || (root && name.eq_ignore_ascii_case("Update.exe"))
+            || (!root && name.eq_ignore_ascii_case("updater_launcher.exe"))
+        {
+            ProcessKind::Updater
         } else {
             ProcessKind::Other
         }
@@ -676,6 +693,22 @@ mod tests {
             policy.classify_canonical(&root.join("Update.exe")),
             ProcessKind::Updater
         );
+        for path in ["Discord.exe", "phoenix-2.0.101989/Discord.exe"] {
+            assert_eq!(
+                policy.classify_canonical(&root.join(path)),
+                ProcessKind::Discord
+            );
+        }
+        for path in [
+            "updater_bootstrap.exe",
+            "app-1.0.9275/updater_launcher.exe",
+            "app-1.0.9275/updater_bootstrap.exe",
+        ] {
+            assert_eq!(
+                policy.classify_canonical(&root.join(path)),
+                ProcessKind::Updater
+            );
+        }
         assert_eq!(policy.classify_canonical(&test), ProcessKind::Test);
         for path in [
             PathBuf::from("ImposterDiscord")
@@ -683,6 +716,12 @@ mod tests {
                 .join("Discord.exe"),
             root.join("app-fake").join("Discord.exe"),
             root.join("nested").join("Update.exe"),
+            root.join("phoenix-2..1/Discord.exe"),
+            root.join("phoenix-1.2.3/nested/Discord.exe"),
+            root.join("app-1.2.3/Update.exe"),
+            root.join("updater_launcher.exe"),
+            root.join("other/updater_bootstrap.exe"),
+            root.join("app-1.0.9275/discord_media.exe"),
             root.join("curl.exe"),
         ] {
             assert_eq!(policy.classify_canonical(&path), ProcessKind::Other);
