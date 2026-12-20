@@ -1,6 +1,6 @@
 # Discord Net
 
-[![Download for Windows x64](https://img.shields.io/badge/Download-Windows%20x64-5865F2?style=for-the-badge)](https://github.com/zahidileri/discord-net/releases/download/v0.2.0-alpha.6/discord-net-0.2.0-alpha.6-win64.zip)
+[![Download for Windows x64](https://img.shields.io/badge/Download-Windows%20x64-5865F2?style=for-the-badge)](https://github.com/zahidileri/discord-net/releases/download/v0.2.0-alpha.7/discord-net-0.2.0-alpha.7-win64.zip)
 
 Discord Net is a small Windows 11 x64 app that manages DNS and TLS connections for Discord. It runs in the system tray until you disconnect.
 
