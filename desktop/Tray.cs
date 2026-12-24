@@ -10,8 +10,8 @@ using System.Runtime.InteropServices;
 
 [assembly: AssemblyProduct("Discord Net")]
 [assembly: AssemblyTitle("Discord Net")]
-[assembly: AssemblyVersion("0.2.0.7")]
-[assembly: AssemblyInformationalVersion("0.2.0-alpha.7")]
+[assembly: AssemblyVersion("0.2.0.8")]
+[assembly: AssemblyInformationalVersion("0.2.0-alpha.8")]
 
 sealed class PowerButton : Button {
     public bool Active;
@@ -74,6 +74,7 @@ sealed class Desktop : Form {
     readonly string root=AppDomain.CurrentDomain.BaseDirectory;
     Process worker;
     string folder;
+    DateTime sessionStart, sessionEnd;
     bool closing,stopping,ready,launching,forceClose;
 
     [STAThread]
@@ -136,6 +137,18 @@ sealed class Desktop : Form {
         menu.Items.Add("Open Discord Net",null,delegate { Reveal(); });
         toggle.Click+=delegate { Toggle(); };
         menu.Items.Add(toggle);
+        menu.Items.Add("Create update report", null, delegate {
+            if (worker != null || sessionEnd == default(DateTime)) {
+                MessageBox.Show(this,"Select Disconnect after the update attempt, then try again.",AppName);
+                return;
+            }
+            if (MessageBox.Show(this,"Read Discord Stable updater logs for this session and save local event counts? No raw lines are copied or uploaded.",
+                AppName,MessageBoxButtons.YesNo,MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try {
+                UpdateReport.Save(folder, sessionStart, sessionEnd);
+                Process.Start(new ProcessStartInfo(folder) { UseShellExecute=true });
+            } catch (Exception ex) { MessageBox.Show(this,ex.Message,AppName); }
+        });
         menu.Items.Add("Open session logs",null,delegate {
             if (folder == null || !Directory.Exists(folder)) {
                 MessageBox.Show(this,"Start a session first.",AppName);
@@ -178,6 +191,8 @@ sealed class Desktop : Form {
         RefreshState();
         try {
             string id=Guid.NewGuid().ToString("N");
+            sessionStart=DateTime.UtcNow;
+            sessionEnd=default(DateTime);
             folder=Path.Combine(root,"measurements","tray-"+id);
             Directory.CreateDirectory(folder);
             using(var self=Process.GetCurrentProcess()) {
@@ -204,6 +219,7 @@ sealed class Desktop : Form {
         if(disconnect.WaitOne(0)) Stop();
         if(worker==null) return;
         if(worker.HasExited) {
+            sessionEnd=DateTime.UtcNow;
             bool error=worker.ExitCode!=0 || !stopping;
             worker.Dispose(); worker=null;
             ready=stopping=false;

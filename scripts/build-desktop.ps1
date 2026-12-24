@@ -58,6 +58,6 @@ END
         $bg.Dispose(); $green.Dispose(); $bitmap.Dispose()
     }
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /win32icon:target\tray.ico /win32manifest:desktop\app.manifest "/out:$OutputFile" /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Management.dll /reference:System.Web.Extensions.dll desktop\Tray.cs desktop\Session.cs desktop\DnsPolicy.cs
+    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /win32icon:target\tray.ico /win32manifest:desktop\app.manifest "/out:$OutputFile" /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Management.dll /reference:System.Web.Extensions.dll desktop\Tray.cs desktop\Session.cs desktop\DnsPolicy.cs desktop\UpdateReport.cs
     if ($LASTEXITCODE) { throw 'Desktop build failed' }
 } finally { Pop-Location }

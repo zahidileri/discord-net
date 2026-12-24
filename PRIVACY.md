@@ -10,6 +10,8 @@ Discord Net has no analytics service or automatic log upload. It runs on Windows
 
 ## Local files and removal
 
+After disconnecting, **Create update report** asks before reading up to the last 1 MiB of each of two local Discord Stable updater logs. It saves the app version, session timestamps, read status and counts of recognized events in `update-report.json`. It does not copy raw log lines or upload anything. Missing events do not establish success.
+
 Session files in `measurements` can include session IDs, connection statistics, errors and local paths. Diagnostic output can contain hostnames and IP addresses. Review and redact files before sharing them. They remain on disk until you delete them.
 
 Select **Disconnect** to stop the workers and remove temporary DNS rules. Exit the application and delete the extracted folder to remove its files and logs. A driver registration may remain in Windows. Other applications may also use WinDivert. Do not remove shared drivers manually.

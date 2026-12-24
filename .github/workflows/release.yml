@@ -20,6 +20,7 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
+      - run: .\tests\windows\test-update-report.ps1
       - name: Build and check the portable ZIP
         shell: pwsh
         run: .\scripts\package.ps1 -Tag $env:GITHUB_REF_NAME

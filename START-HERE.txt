@@ -11,7 +11,8 @@ Read PRIVACY.md before connecting. Exit and delete the folder to uninstall.
    setup only. It cannot confirm that Discord finished updating.
 
 If an update fails, select Disconnect, then right-click the tray icon
-and choose Open session logs. Review dns.jsonl and tls.jsonl before sharing.
+and choose Create update report. Review update-report.json, dns.jsonl
+and tls.jsonl before sharing. No report is sent automatically.
 
 Minimize to keep Discord Net running in the system tray.
 Double-click the tray icon to bring the window back.

@@ -13,7 +13,11 @@ Discord Net is a small Windows 11 x64 app that manages DNS and TLS connections f
 
 Minimize the app to keep it running. Double-click the tray icon to reopen it. **Disconnect** stops the session. **Exit** also closes the app.
 
-If Discord shows **Update Failed**, fully exit Discord, connect Discord Net first, then reopen Discord. If it fails again, select **Disconnect** and use **Open session logs** from the tray menu (alpha.7 or later). In alpha.6, open the newest `measurements/tray-*` folder. Review `dns.jsonl` and `tls.jsonl` before sharing them.
+## If Discord shows Update Failed
+
+Fully quit Discord, connect Discord Net, then reopen Discord. If the update fails again, select **Disconnect** and keep Discord Net open. Right-click its tray icon and choose **Create update report** (alpha.8 or later).
+
+With your permission, Discord Net reads local Discord Stable updater logs and saves a summary for that session. Review `update-report.json`, `dns.jsonl` and `tls.jsonl` before sharing them. Nothing is uploaded automatically.
 
 ## Before you connect
 
